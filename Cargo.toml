@@ -1,0 +1,35 @@
+[package]
+name = "gearswap-fmt"
+version = "0.1.0"
+edition = "2021"
+description = "An opinionated formatter for FFXI GearSwap Lua files"
+license = "MIT"
+
+[lib]
+name = "gearswap_fmt"
+path = "src/lib.rs"
+
+[[bin]]
+name = "gearswap-fmt"
+path = "src/main.rs"
+
+[dependencies]
+# Lexical layer: StyLua as a library. Drop its LSP/wasm/editorconfig features;
+# we only use stylua_lib::{format_code, Config, ...}. No Lua 5.2+ feature => Lua 5.1.
+stylua = { version = "=2.5.2", default-features = false }
+# Semantic layer: lossless Lua parser (same family StyLua is built on).
+full_moon = "=2.2.0"
+# CLI + config + IO.
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+ignore = "0.4"
+anyhow = "1"
+thiserror = "1"
+similar = "2"
+
+[target.'cfg(unix)'.dependencies]
+# Restore default SIGPIPE so piping to `head`/`less` exits quietly instead of panicking.
+libc = "0.2"
+
+[dev-dependencies]

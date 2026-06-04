@@ -1,0 +1,27 @@
+# Example gearswap-fmt configuration. Drop a `gearswap-fmt.toml` at your repo root
+# (or any ancestor of the files you format) to override the defaults below. Every
+# key is optional; omitted keys keep the default shown. CLI flags override this file.
+
+# --- GearSwap-aware (semantic) options ---
+
+# Canonical equipment-slot order within every gear set.
+#   "game"      (default) GearSwap's default_slot_map order:
+#               main, sub, range, ammo, head, body, hands, legs, feet, neck,
+#               waist, left_ear, right_ear, left_ring, right_ring, back
+#   "paperdoll" in-game equipment screen order (head, neck, ears, body, hands,
+#               rings, back, waist, legs, feet)
+slot-order = "game"
+
+# Reorder keys within an item table to: name, augments, bag, priority.
+item-entry-normalize = true
+
+# --- StyLua (lexical) pass-through ---
+[stylua]
+# "spaces" (default) or "tabs".
+indent-type = "spaces"
+indent-width = 4
+# AutoPreferDouble (default), AutoPreferSingle, ForceDouble, ForceSingle.
+# AutoPreferDouble keeps item names double-quoted and never emits backslash
+# escapes; the first run reflows some augment quotes accordingly.
+quote-style = "AutoPreferDouble"
+column-width = 120
