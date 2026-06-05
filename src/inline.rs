@@ -45,7 +45,11 @@ fn inline_table(tc: TableConstructor) -> TableConstructor {
     let (open, close) = tc.braces().tokens();
     let new_braces = ContainedSpan::new(
         retrivia(open, leading(open), vec![space()]), // `{ ` (keep what precedes `{`)
-        retrivia(close, vec![space()], vec![]),       // ` }` (nothing trails `}` but punctuation)
+        // ` }` — keep any newline that follows `}` (so a statement-level item-entry
+        // table doesn't lose the line break before the next statement), but drop a
+        // space-only trailing (StyLua parks one before an enclosing `}`, which would
+        // otherwise double up against our ` }`).
+        retrivia(close, vec![space()], keep_newlines(close)),
     );
 
     let pairs: Vec<Pair<Field>> = tc.fields().to_owned().into_pairs().collect();
@@ -126,6 +130,17 @@ fn leading(t: &TokenReference) -> Vec<Token> {
 }
 fn trailing(t: &TokenReference) -> Vec<Token> {
     t.trailing_trivia().cloned().collect()
+}
+/// Trailing trivia with space-only whitespace removed but newlines (and anything
+/// non-whitespace) kept. Used on a collapsed table's closing brace.
+fn keep_newlines(t: &TokenReference) -> Vec<Token> {
+    t.trailing_trivia()
+        .filter(|tok| match tok.token_type() {
+            TokenType::Whitespace { characters } => characters.as_str().contains('\n'),
+            _ => true,
+        })
+        .cloned()
+        .collect()
 }
 fn retrivia(t: &TokenReference, lead: Vec<Token>, trail: Vec<Token>) -> TokenReference {
     TokenReference::new(lead, t.token().clone(), trail)

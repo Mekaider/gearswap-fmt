@@ -21,6 +21,12 @@ sets.special = {
 -- A set that uses every slot alias spelling.
 sets.aliases = { sub = "X", ranged = "Y", ear2 = "Z", rring = "W", lring = "V" }
 
+-- Statement-level item-entry definitions (Globals style). Inlining these must not
+-- glue the following statement onto the same line.
+gear.left_moonlight_ring = { bag = "wardrobe2", name = "Moonlight Ring", priority = 1 }
+gear.right_moonlight_ring = { name = "Moonlight Ring", bag = "wardrobe4", priority = 2 }
+gear.combat_cape = { name = "Cichol's Mantle", augments = { 'STR+20', 'Accuracy+20 Attack+20', 'STR+10', 'Weapon skill damage +10%', 'Phys. dmg. taken-10%' } }
+
 -- NOT gear sets — must be left exactly as written (no reordering).
 pacts = {}
 pacts.cure = { ['Carbuncle'] = 'Healing Ruby', ['Garuda'] = 'Whispering Wind' }

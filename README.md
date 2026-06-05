@@ -101,6 +101,12 @@ A table is treated as a gear set only if every key is a recognized equipment slo
 … — are understood). Lookup tables, `S{...}` sets, augment lists, and ordinary code
 are left alone.
 
+Item-entry key normalization applies to any table whose keys are all
+`name`/`augments`/`bag`/`priority` — whether it's a slot value, a `gear.*`
+definition, or a standalone table that happens to share that shape. Reordering
+those keys only ever rearranges Lua hash keys, so it can't change behavior, and the
+safety harness models these tables too so the change is verified, not just argued.
+
 ## Not yet implemented
 
 - **Slot-name normalization** (rewriting `ear1` → `left_ear` etc.). Deferred because

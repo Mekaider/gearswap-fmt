@@ -13,6 +13,7 @@ use full_moon::tokenizer::TokenType;
 use full_moon::visitors::Visitor;
 
 use crate::discriminator::{is_gear_set, slot_of_field};
+use crate::item_entry::is_item_entry;
 use crate::slots::SlotId;
 
 /// A canonical, sorted multiset of gear-set models for `ast`.
@@ -31,6 +32,12 @@ impl Visitor for Collector {
     fn visit_table_constructor(&mut self, tc: &TableConstructor) {
         if is_gear_set(tc) {
             self.models.push(model_of_set(tc));
+        } else if is_item_entry(tc) {
+            // The formatter reorders item-entry keys wherever they appear (a slot
+            // value, a `gear.*` definition, or any name/augments/bag/priority table).
+            // Model them too — order-independent on keys — so that reorder is verified
+            // not to lose or alter data, not just argued safe by the hash-key rule.
+            self.models.push(format!("item:{}", normalize_table(tc)));
         }
     }
 }

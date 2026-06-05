@@ -1,5 +1,6 @@
 //! Command-line interface, modeled on `go fmt` / `terraform fmt`.
 
+use std::collections::HashMap;
 use std::io::{IsTerminal, Read};
 use std::path::{Path, PathBuf};
 
@@ -120,10 +121,21 @@ fn run_inner(cli: &Cli) -> Result<Outcome, String> {
         cli.paths.clone()
     };
 
+    // Cache resolved settings per directory — config discovery (ancestor walk +
+    // canonicalize + TOML parse) is identical for every file in the same folder.
+    let mut cache: HashMap<PathBuf, Settings> = HashMap::new();
     let mut outcome = Outcome::default();
     for root in &paths {
         for file in collect_lua_files(root, cli.no_ignore) {
-            let settings = resolve_settings(cli, &file)?;
+            let dir = file.parent().map(Path::to_path_buf).unwrap_or_default();
+            let settings = match cache.get(&dir) {
+                Some(s) => s.clone(),
+                None => {
+                    let s = resolve_settings(cli, &file)?;
+                    cache.insert(dir, s.clone());
+                    s
+                }
+            };
             outcome.merge(process_file(cli, &file, &settings));
         }
     }
@@ -146,6 +158,13 @@ fn run_stdin(cli: &Cli) -> Result<Outcome, String> {
             if cli.check {
                 return Ok(Outcome { needs_format: out != src, error: false });
             }
+            if cli.diff {
+                if out != src {
+                    print!("{}", unified_diff("<stdin>", &src, &out));
+                }
+                return Ok(Outcome { needs_format: out != src, error: false });
+            }
+            // Default and --stdout both write the formatted result to stdout.
             print!("{out}");
             Ok(Outcome::default())
         }
@@ -182,7 +201,7 @@ fn process_file(cli: &Cli, file: &Path, settings: &Settings) -> Outcome {
 
     if cli.diff {
         if differs {
-            print!("{}", unified_diff(file, &src, &formatted));
+            print!("{}", unified_diff(&file.display().to_string(), &src, &formatted));
         }
         return Outcome { needs_format: differs, error: false };
     }
@@ -290,8 +309,7 @@ fn discover_config(near: &Path) -> Option<PathBuf> {
     None
 }
 
-fn unified_diff(file: &Path, before: &str, after: &str) -> String {
-    let name = file.display().to_string();
+fn unified_diff(name: &str, before: &str, after: &str) -> String {
     similar::TextDiff::from_lines(before, after)
         .unified_diff()
         .header(&format!("a/{name}"), &format!("b/{name}"))

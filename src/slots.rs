@@ -15,7 +15,7 @@ pub const SLOT_COUNT: usize = 16;
 /// Resolve a slot name (any accepted GearSwap alias) to its canonical `SlotId`.
 /// Case-insensitive. Returns `None` for anything that is not an equipment slot.
 pub fn resolve(name: &str) -> Option<SlotId> {
-    // Lowercase without allocating for the common ASCII case.
+    // Case-insensitive match (slot names are ASCII).
     let lower = name.to_ascii_lowercase();
     Some(match lower.as_str() {
         "main" => 0,

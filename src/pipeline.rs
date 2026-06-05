@@ -22,6 +22,18 @@ pub enum FormatError {
 /// Maximum whole-pipeline passes before we give up looking for a stable format.
 const MAX_PASSES: usize = 8;
 
+/// Pick the line ending to emit: Windows (CRLF) if the input is mostly CRLF, else
+/// Unix (LF). Detecting is required because StyLua has no preserve mode.
+fn detect_line_endings(input: &str) -> stylua_lib::LineEndings {
+    let crlf = input.matches("\r\n").count();
+    let bare_lf = input.matches('\n').count() - crlf;
+    if crlf > bare_lf {
+        stylua_lib::LineEndings::Windows
+    } else {
+        stylua_lib::LineEndings::Unix
+    }
+}
+
 /// Format one GearSwap Lua source string. Pure: no IO.
 ///
 /// Runs the full pipeline (parse -> semantic transforms -> print -> StyLua) to a
@@ -31,7 +43,12 @@ const MAX_PASSES: usize = 8;
 /// across that threshold. Returning a fixed point of one pass makes `format_source`
 /// idempotent by construction.
 pub fn format_source(input: &str, settings: &Settings) -> Result<String, FormatError> {
-    let config = settings.stylua.to_stylua_config();
+    let mut config = settings.stylua.to_stylua_config();
+    // StyLua has no "preserve" line-ending mode and defaults to LF, which would
+    // silently rewrite every line of a CRLF file (the norm on Windows/Windower).
+    // Match the input's dominant ending instead.
+    config.line_endings = detect_line_endings(input);
+
     let mut current = one_pass(input, settings, &config)?;
     for _ in 1..MAX_PASSES {
         let next = one_pass(&current, settings, &config)?;
